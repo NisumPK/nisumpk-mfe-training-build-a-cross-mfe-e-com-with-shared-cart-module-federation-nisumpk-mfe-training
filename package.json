@@ -1,0 +1,14 @@
+{
+  "name": "cross-mfe-shared-cart",
+  "private": true,
+  "scripts": {
+    "install:all": "npm install --prefix host && npm install --prefix catalog-mfe && npm install --prefix cart-mfe",
+    "dev:host": "npm --prefix host run dev",
+    "dev:catalog": "npm --prefix catalog-mfe run dev",
+    "dev:cart": "npm --prefix cart-mfe run dev",
+    "build:all": "npm --prefix catalog-mfe run build && npm --prefix cart-mfe run build && npm --prefix host run build"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
