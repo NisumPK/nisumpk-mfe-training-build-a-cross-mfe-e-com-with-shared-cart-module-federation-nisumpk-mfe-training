@@ -1,0 +1,43 @@
+{
+  "name": "mfe-ecommerce",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cross-MFE E-Commerce App with Shared Cart via Module Federation",
+  "workspaces": [
+    "shared",
+    "host",
+    "catalog-mfe",
+    "cart-mfe"
+  ],
+  "scripts": {
+    "install:all": "npm install",
+    "dev:catalog": "npm run build --workspace=catalog-mfe && npm run preview --workspace=catalog-mfe",
+    "dev:cart": "npm run build --workspace=cart-mfe && npm run preview --workspace=cart-mfe",
+    "dev:host": "npm run dev --workspace=host",
+    "dev:catalog:watch": "npm run serve --workspace=catalog-mfe",
+    "dev:cart:watch": "npm run serve --workspace=cart-mfe",
+    "dev": "npm run build:remotes && concurrently -n catalog,cart,host -c green,magenta,blue \"npm run preview --workspace=catalog-mfe\" \"npm run preview --workspace=cart-mfe\" \"npm run dev --workspace=host\"",
+    "build:shared": "npm run build --workspace=shared",
+    "build:catalog": "npm run build --workspace=catalog-mfe",
+    "build:cart": "npm run build --workspace=cart-mfe",
+    "build:host": "npm run build --workspace=host",
+    "build:remotes": "npm run build:catalog && npm run build:cart",
+    "build": "npm run build:shared && npm run build:catalog && npm run build:cart && npm run build:host",
+    "preview:catalog": "npm run preview --workspace=catalog-mfe",
+    "preview:cart": "npm run preview --workspace=cart-mfe",
+    "preview:host": "npm run preview --workspace=host",
+    "test": "npm run test --workspaces --if-present",
+    "test:catalog": "npm run test --workspace=catalog-mfe",
+    "test:cart": "npm run test --workspace=cart-mfe",
+    "test:shared": "npm run test --workspace=shared"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "allowScripts": {
+    "esbuild@0.21.5": true
+  }
+}
