@@ -1,0 +1,141 @@
+:root {
+  color: #172026;
+  background: #f5f7f8;
+  font-family:
+    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font: inherit;
+}
+
+.app-shell {
+  min-height: 100vh;
+}
+
+.topbar {
+  align-items: center;
+  background: #ffffff;
+  border-bottom: 1px solid #d9e1e5;
+  display: grid;
+  gap: 20px;
+  grid-template-columns: 1fr auto auto;
+  padding: 16px clamp(18px, 4vw, 56px);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.brand {
+  color: #102a33;
+  font-size: 1.15rem;
+  font-weight: 800;
+}
+
+.topbar nav {
+  display: flex;
+  gap: 8px;
+}
+
+.topbar nav a,
+.cart-pill {
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: #42545c;
+  font-weight: 700;
+  padding: 10px 12px;
+}
+
+.topbar nav a.active,
+.topbar nav a:hover,
+.cart-pill {
+  background: #e8f4f1;
+  border-color: #b8dad2;
+  color: #0f5f54;
+}
+
+main {
+  margin: 0 auto;
+  max-width: 1320px;
+  padding: 28px clamp(18px, 4vw, 56px) 56px;
+}
+
+.storefront-grid {
+  align-items: start;
+  display: grid;
+  gap: 28px;
+  grid-template-columns: minmax(0, 1.25fr) minmax(320px, 0.75fr);
+}
+
+.loading {
+  background: #ffffff;
+  border: 1px solid #d9e1e5;
+  border-radius: 8px;
+  padding: 28px;
+}
+
+.remote-fallback {
+  background: #ffffff;
+  border: 1px solid #e0c5bf;
+  border-radius: 8px;
+  color: #253137;
+  padding: 24px;
+}
+
+.remote-fallback__label {
+  color: #9a3b2d;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0;
+  margin: 0 0 8px;
+  text-transform: uppercase;
+}
+
+.remote-fallback h2 {
+  margin: 0;
+}
+
+.remote-fallback p {
+  color: #5b6970;
+  line-height: 1.5;
+  margin: 10px 0 0;
+}
+
+.remote-fallback button {
+  background: #14343d;
+  border: 0;
+  border-radius: 8px;
+  color: #ffffff;
+  cursor: pointer;
+  font-weight: 800;
+  margin-top: 18px;
+  padding: 10px 14px;
+}
+
+@media (max-width: 720px) {
+  .topbar {
+    grid-template-columns: 1fr;
+  }
+
+  .topbar nav {
+    overflow-x: auto;
+  }
+
+  .storefront-grid {
+    grid-template-columns: 1fr;
+  }
+}

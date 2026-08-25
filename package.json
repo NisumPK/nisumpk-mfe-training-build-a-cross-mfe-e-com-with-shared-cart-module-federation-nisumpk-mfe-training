@@ -1,0 +1,28 @@
+{
+  "name": "mfe-ecommerce",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Cross-MFE e-commerce app with Module Federation and shared cart state.",
+  "workspaces": [
+    "host",
+    "catalog-mfe",
+    "cart-mfe",
+    "shared"
+  ],
+  "scripts": {
+    "install:all": "npm install",
+    "dev": "npm run build:remotes && concurrently -k \"npm run build:watch -w catalog-mfe\" \"npm run build:watch -w cart-mfe\" \"npm run preview -w catalog-mfe\" \"npm run preview -w cart-mfe\" \"wait-on http://localhost:5174/assets/remoteEntry.js http://localhost:5175/assets/remoteEntry.js && npm run dev -w host\"",
+    "build:remotes": "npm run build -w catalog-mfe && npm run build -w cart-mfe",
+    "build": "npm run build -w shared && npm run build -w catalog-mfe && npm run build -w cart-mfe && npm run build -w host",
+    "preview": "concurrently \"npm run preview -w catalog-mfe\" \"npm run preview -w cart-mfe\" \"npm run preview -w host\""
+  },
+  "engines": {
+    "node": ">=20 <26",
+    "npm": ">=10"
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.1",
+    "typescript": "^5.6.3",
+    "wait-on": "^8.0.1"
+  }
+}
