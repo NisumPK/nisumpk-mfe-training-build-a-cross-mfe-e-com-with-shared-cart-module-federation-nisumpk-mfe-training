@@ -1,0 +1,154 @@
+.catalog-mfe {
+  color: #172026;
+}
+
+.catalog-header {
+  align-items: end;
+  display: flex;
+  gap: 20px;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+.eyebrow,
+.detail-meta,
+.product-body span {
+  color: #697b83;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.catalog-header h1 {
+  font-size: clamp(2rem, 4vw, 3.8rem);
+  line-height: 1;
+  margin: 4px 0 0;
+}
+
+.cart-summary,
+.session-note {
+  background: #ffffff;
+  border: 1px solid #d9e1e5;
+  border-radius: 8px;
+  color: #33515a;
+  font-weight: 700;
+  padding: 12px 14px;
+}
+
+.session-note {
+  margin-bottom: 18px;
+}
+
+.detail-panel {
+  background: #ffffff;
+  border: 1px solid #d9e1e5;
+  border-radius: 8px;
+  display: grid;
+  gap: 20px;
+  grid-template-columns: minmax(220px, 0.8fr) 1fr;
+  margin-bottom: 20px;
+  overflow: hidden;
+}
+
+.detail-panel img {
+  aspect-ratio: 4 / 3;
+  height: 100%;
+  object-fit: cover;
+  width: 100%;
+}
+
+.detail-panel > div {
+  display: grid;
+  gap: 12px;
+  padding: 24px;
+}
+
+.detail-panel h2,
+.product-card h2 {
+  margin: 0;
+}
+
+.detail-panel p,
+.product-card p {
+  color: #4d5d64;
+  line-height: 1.5;
+  margin: 0;
+}
+
+.detail-actions,
+.product-footer {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.detail-actions a,
+button {
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 800;
+}
+
+.detail-actions button,
+.product-footer button {
+  background: #0f766e;
+  color: #ffffff;
+  padding: 10px 14px;
+}
+
+.detail-actions a {
+  background: #edf1f2;
+  color: #37525b;
+  padding: 10px 14px;
+}
+
+.product-grid {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+
+.product-card {
+  background: #ffffff;
+  border: 1px solid #d9e1e5;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.product-card img {
+  aspect-ratio: 4 / 3;
+  display: block;
+  object-fit: cover;
+  width: 100%;
+}
+
+.product-body {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+}
+
+.product-footer strong {
+  font-size: 1.15rem;
+}
+
+.link-button {
+  background: transparent;
+  color: #0f5f54;
+  padding: 0;
+  text-align: left;
+}
+
+@media (max-width: 720px) {
+  .catalog-header {
+    align-items: start;
+    flex-direction: column;
+  }
+
+  .detail-panel {
+    grid-template-columns: 1fr;
+  }
+}

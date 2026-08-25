@@ -620,6 +620,242 @@ Your comparison should include:
 
 ---
 
+## Implementation
+
+This repository implements the assignment as a Vite + React + TypeScript workspace:
+
+```text
+mfe-ecommerce/
+├── host/          # Shell app, runs on http://localhost:5173
+├── catalog-mfe/   # Product catalog remote, runs on http://localhost:5174
+├── cart-mfe/      # Shopping cart remote, runs on http://localhost:5175
+├── shared/        # Shared Redux store, cart slice, products, events, browser API helpers
+└── package.json   # npm workspaces
+```
+
+The Host application consumes two federated remotes and mounts them together on the main storefront route so runtime communication can be observed immediately:
+
+- `catalog/CatalogApp` from `catalog-mfe`
+- `cart/CartApp` from `cart-mfe`
+
+Each remote is wrapped in a Host-side error boundary in `host/src/RemoteBoundary.tsx`. If one MFE fails to load or throws while rendering, the Host keeps running and shows a retryable fallback for only that remote.
+
+The shared cart state lives in `shared/src/store.ts` and `shared/src/cartSlice.ts`. The Host wraps both remotes in the same Redux `Provider`, and each MFE also has its own standalone entry point with the same shared store so it can run independently.
+
+## Running The Project
+
+Use Node LTS. This project is configured for Node `>=20 <26`; Node `26.0.0` can fail while installing `esbuild` because the native binary validation is run during npm install.
+
+If you use `nvm`:
+
+```bash
+nvm use
+```
+
+Install dependencies:
+
+```bash
+npm install
+```
+
+Run the federated application:
+
+```bash
+npm run dev
+```
+
+This command builds the Catalog and Cart remotes, serves their built `remoteEntry.js` files on ports `5174` and `5175`, then starts the Host on port `5173`.
+
+Run an individual MFE by itself:
+
+```bash
+npm run dev -w catalog-mfe
+npm run dev -w cart-mfe
+```
+
+Only run `npm run dev -w host` directly when the Catalog and Cart remote preview servers are already serving:
+
+```text
+http://localhost:5174/assets/remoteEntry.js
+http://localhost:5175/assets/remoteEntry.js
+```
+
+Build all apps:
+
+```bash
+npm run build
+```
+
+### Troubleshooting esbuild install errors
+
+If npm fails inside `node_modules/esbuild` with `SyntaxError: Invalid or unexpected token` and your terminal shows `Node.js v26.0.0`, switch to Node LTS first:
+
+```bash
+nvm install 22
+nvm use 22
+```
+
+Then remove the failed install artifacts and reinstall:
+
+```bash
+rm -rf node_modules package-lock.json
+npm install
+```
+
+## Module Federation Configuration
+
+Module Federation is configured in each app's `vite.config.ts` using `@originjs/vite-plugin-federation`.
+
+The Catalog MFE exposes:
+
+```ts
+exposes: {
+  "./CatalogApp": "./src/CatalogApp"
+}
+```
+
+The Cart MFE exposes:
+
+```ts
+exposes: {
+  "./CartApp": "./src/CartApp"
+}
+```
+
+The Host consumes:
+
+```ts
+remotes: {
+  catalog: "http://localhost:5174/assets/remoteEntry.js",
+  cart: "http://localhost:5175/assets/remoteEntry.js"
+}
+```
+
+The following dependencies are shared so the MFEs do not create unrelated React or Redux runtimes:
+
+- `react`
+- `react-dom`
+- `react-router-dom`
+- `react-redux`
+- `@reduxjs/toolkit`
+- `@mfe/shared`
+
+Sharing `react-router-dom` is important because the Host provides the router context and the remotes call router hooks such as `useLocation` and `useNavigate`. Sharing `@mfe/shared` is important because it contains the single Redux store instance, cart actions, selectors, product data, and browser API helpers used across the Host, Catalog MFE, and Cart MFE.
+
+## Data-Sharing Mechanism Comparison
+
+| Mechanism | Persistence | Communication | Coupling | Best Use Case | Limitations |
+|---|---|---|---|---|---|
+| `localStorage` | Long-term until cleared | Indirect browser storage | Low | Persisting the cart across refreshes | Browser-only, string storage, visible to client JavaScript |
+| `sessionStorage` | Current tab/session | Indirect browser storage | Low | Recently viewed product or checkout step | Cleared when the tab closes, not shared across tabs |
+| Cookies | Configurable expiry | Browser and server compatible | Low | Small preferences like `currency=USD` or `cartSessionId` | Small size, sent with requests, client-readable cookies are not safe for secrets |
+| Query Params | URL lifetime | Navigation state | Low | Product detail links and cart coupons | Visible in URL, should not contain sensitive data |
+| Custom Events | Runtime only | Browser event bus | Low | Loose Catalog-to-Cart notifications | Receiver must be mounted and listening |
+| Shared Redux | Runtime, with optional persistence | Direct shared state | Higher | Cart state used by multiple MFEs | Stronger contract between apps |
+
+### localStorage
+
+The cart is persisted in `localStorage` under the key `mfe-ecommerce:cart`.
+
+Implemented in:
+
+- `shared/src/storage.ts`
+- `shared/src/cartSlice.ts`
+
+When the Catalog MFE dispatches `addToCart(product)`, the cart slice updates the Redux state and saves the recalculated cart to `localStorage`. When the browser refreshes, `loadCart()` hydrates the initial Redux state from the saved value. If the cart is cleared or the final item is removed, the stored cart is removed and the Cart MFE shows an empty state.
+
+`localStorage` is useful for non-sensitive client state that should survive refreshes. In the composed Host app, the remote code executes in the Host window and uses the Host origin's storage. When the MFEs run independently on separate ports, each standalone app has its own origin and therefore its own storage. It should not store passwords, tokens, or private payment details because client-side JavaScript can read it.
+
+### sessionStorage
+
+The Catalog MFE stores the recently viewed product in `sessionStorage` using `mfe-ecommerce:recentProduct`. The Cart MFE stores the current checkout step using `mfe-ecommerce:checkoutStep`.
+
+Implemented in:
+
+- `catalog-mfe/src/CatalogApp.tsx`
+- `cart-mfe/src/CartApp.tsx`
+- `shared/src/storage.ts`
+
+`sessionStorage` is better for temporary tab-scoped information. It survives refreshes in the same tab, but it is cleared when the tab/session closes and is not the right place for persistent cart state.
+
+### Cookies
+
+The Host creates a `currency=USD` cookie and a `cartSessionId` cookie. The Cart MFE reads the currency cookie and displays it in the cart header.
+
+Implemented in:
+
+- `host/src/App.tsx`
+- `cart-mfe/src/CartApp.tsx`
+- `shared/src/storage.ts`
+
+Cookies are appropriate for tiny preferences or identifiers that may need to be understood by the browser and server. They have size limits and security attributes matter. `HttpOnly` cookies cannot be read by JavaScript, `Secure` cookies are sent only over HTTPS, and `SameSite` controls cross-site sending behavior. Sensitive information should not be stored in normal client-readable cookies.
+
+### Query Parameters
+
+The Catalog MFE uses `?productId=...` for product detail state:
+
+```text
+/catalog?productId=3
+```
+
+The Cart MFE reads `?coupon=SAVE10`:
+
+```text
+/cart?coupon=SAVE10
+```
+
+Implemented in:
+
+- `catalog-mfe/src/CatalogApp.tsx`
+- `cart-mfe/src/CartApp.tsx`
+
+Query parameters are useful for shareable, bookmarkable, visible navigation state. They should not carry sensitive data because URLs can appear in browser history, logs, analytics tools, screenshots, and shared links.
+
+### Custom Events
+
+When a product is added from the Catalog MFE, it dispatches:
+
+```ts
+window.dispatchEvent(new CustomEvent("cart:item-added", { detail: product }));
+```
+
+The Cart MFE listens for `cart:item-added` and displays the last received product event.
+
+In the Host application, the `/` and `/catalog` routes mount the Catalog and Cart MFEs side by side. That keeps the Cart MFE active while the Catalog MFE dispatches the event.
+
+Implemented in:
+
+- `shared/src/events.ts`
+- `catalog-mfe/src/CatalogApp.tsx`
+- `cart-mfe/src/CartApp.tsx`
+
+Custom Events are useful for loose runtime communication because the sender does not import the receiver. Event names should be stable, namespaced, and documented. Their main limitation is timing: if the receiving MFE is not mounted, it will miss the event.
+
+### Shared Redux State Via Module Federation
+
+The shared Redux state is:
+
+```ts
+{
+  cart: {
+    items: [],
+    totalItems: 0,
+    totalPrice: 0
+  }
+}
+```
+
+Implemented in:
+
+- `shared/src/store.ts`
+- `shared/src/cartSlice.ts`
+- `catalog-mfe/src/CatalogApp.tsx`
+- `cart-mfe/src/CartApp.tsx`
+
+The Catalog MFE dispatches `addToCart(product)`. The Cart MFE reads the same state through `useAppSelector(selectCart)` and dispatches quantity, remove, and clear actions. This is the strongest communication mechanism in the app because both MFEs depend on a shared state contract, but it is the best fit for cart behavior that needs consistency across several independently delivered UI surfaces.
+
+---
+
 # 💡 Part 6 — Architecture Justification
 
 In your README, answer the following questions.
