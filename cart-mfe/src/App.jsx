@@ -1,122 +1,163 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import React, { useState } from 'react';
+import { useSelector, useDispatch, useStore, Provider } from 'react-redux';
+import { store as localStore } from './store/store';
+import { updateQuantity, removeFromCart, clearCart } from './store/cartSlice';
+import './App.css';
 
-function App() {
-  const [count, setCount] = useState(0)
+function CartContent() {
+  const dispatch = useDispatch();
+  const cart = useSelector((state) => state.cart || { items: [], totalItems: 0, totalPrice: 0 });
+  const [showCheckoutSuccess, setShowCheckoutSuccess] = useState(false);
+
+  const subtotal = cart.totalPrice || 0;
+  const tax = parseFloat((subtotal * 0.08).toFixed(2));
+  const shipping = subtotal > 100 || subtotal === 0 ? 0 : 9.99;
+  const finalTotal = parseFloat((subtotal + tax + shipping).toFixed(2));
+
+  const handleCheckout = () => {
+    setShowCheckoutSuccess(true);
+  };
+
+  const closeCheckoutSuccess = () => {
+    setShowCheckoutSuccess(false);
+    dispatch(clearCart());
+  };
+
+  if (!cart.items || cart.items.length === 0) {
+    return (
+      <div className="cart-container">
+        <div className="empty-cart-container">
+          <div className="empty-icon">🛒</div>
+          <h3>Your Cart is Empty</h3>
+          <p>Explore our catalog to find premium audio, wearables, and tech gear.</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
+    <div className="cart-container">
+      <header className="cart-header">
+        <h2 className="cart-title">
+          Shopping Cart
+          <span className="cart-badge">{cart.totalItems} {cart.totalItems === 1 ? 'item' : 'items'}</span>
+        </h2>
+        <button className="btn-clear-cart" onClick={() => dispatch(clearCart())}>
+          Clear Cart
         </button>
-      </section>
+      </header>
 
-      <div className="ticks"></div>
+      <div className="cart-layout">
+        <div className="cart-items-list">
+          {cart.items.map((item) => (
+            <div key={item.id} className="cart-item-card">
+              <img src={item.image} alt={item.name} className="cart-item-thumb" />
+              <div className="cart-item-info">
+                <h4 className="cart-item-title">{item.name}</h4>
+                {item.category && <span className="cart-item-category">{item.category}</span>}
+                <div className="cart-item-unit-price">${item.price.toFixed(2)} each</div>
+              </div>
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
+              <div className="cart-item-actions">
+                <div className="qty-controls">
+                  <button
+                    className="qty-btn"
+                    onClick={() => dispatch(updateQuantity({ id: item.id, quantity: item.quantity - 1 }))}
+                  >
+                    -
+                  </button>
+                  <span className="qty-value">{item.quantity}</span>
+                  <button
+                    className="qty-btn"
+                    onClick={() => dispatch(updateQuantity({ id: item.id, quantity: item.quantity + 1 }))}
+                  >
+                    +
+                  </button>
+                </div>
+
+                <div className="cart-item-subtotal">
+                  ${(item.price * item.quantity).toFixed(2)}
+                </div>
+
+                <button
+                  className="btn-remove"
+                  title="Remove item"
+                  onClick={() => dispatch(removeFromCart(item.id))}
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+          ))}
         </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+        <div className="summary-card">
+          <h3 className="summary-title">Order Summary</h3>
+          <div className="summary-row">
+            <span>Total Items</span>
+            <span>{cart.totalItems}</span>
+          </div>
+          <div className="summary-row">
+            <span>Subtotal</span>
+            <span>${subtotal.toFixed(2)}</span>
+          </div>
+          <div className="summary-row">
+            <span>Est. Tax (8%)</span>
+            <span>${tax.toFixed(2)}</span>
+          </div>
+          <div className="summary-row">
+            <span>Shipping</span>
+            {shipping === 0 ? (
+              <span className="shipping-free">FREE</span>
+            ) : (
+              <span>${shipping.toFixed(2)}</span>
+            )}
+          </div>
+
+          <div className="summary-row total">
+            <span>Order Total</span>
+            <span>${finalTotal.toFixed(2)}</span>
+          </div>
+
+          <button className="btn-checkout" onClick={handleCheckout}>
+            Proceed to Checkout
+          </button>
+        </div>
+      </div>
+
+      {showCheckoutSuccess && (
+        <div className="checkout-modal">
+          <div className="checkout-box">
+            <div className="check-icon">✓</div>
+            <h3>Order Placed Successfully!</h3>
+            <p style={{ color: 'var(--text-muted)', margin: '0.75rem 0 1.5rem 0' }}>
+              Thank you for your purchase. Total charged: <strong>${finalTotal.toFixed(2)}</strong>
+            </p>
+            <button className="btn-checkout" onClick={closeCheckoutSuccess}>
+              Done
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
 
-export default App
+export default function App() {
+  let hasStore = true;
+  try {
+    useStore();
+  } catch (e) {
+    hasStore = false;
+  }
+
+  if (!hasStore) {
+    return (
+      <Provider store={localStore}>
+        <CartContent />
+      </Provider>
+    );
+  }
+
+  return <CartContent />;
+}

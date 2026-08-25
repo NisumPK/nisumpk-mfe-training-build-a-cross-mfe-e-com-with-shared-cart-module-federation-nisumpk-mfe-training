@@ -1,122 +1,179 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import React, { useState } from 'react';
+import { useDispatch, useStore, Provider } from 'react-redux';
+import { store as localStore } from './store/store';
+import { addToCart } from './store/cartSlice';
+import { products } from './data/products';
+import './App.css';
 
-function App() {
-  const [count, setCount] = useState(0)
+function CatalogContent() {
+  const dispatch = useDispatch();
+  const [selectedCategory, setSelectedCategory] = useState('All');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedProduct, setSelectedProduct] = useState(null);
+  const [toastMessage, setToastMessage] = useState('');
+
+  const categories = ['All', 'Audio', 'Electronics', 'Wearables', 'Gaming'];
+
+  const filteredProducts = products.filter((prod) => {
+    const matchesCategory = selectedCategory === 'All' || prod.category === selectedCategory;
+    const matchesSearch =
+      prod.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      prod.description.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchesCategory && matchesSearch;
+  });
+
+  const handleAddToCart = (product, e) => {
+    if (e) e.stopPropagation();
+    dispatch(addToCart(product));
+    setToastMessage(`Added "${product.name}" to cart!`);
+    setTimeout(() => {
+      setToastMessage('');
+    }, 3000);
+  };
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
+    <div className="catalog-container">
+      {toastMessage && (
+        <div className="catalog-toast">
+          <span>✓</span>
+          {toastMessage}
         </div>
+      )}
+
+      <header className="catalog-header">
         <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
+          <h2 className="catalog-title">Product Catalog</h2>
+          <p className="catalog-subtitle">Explore premium devices and tech accessories</p>
         </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
+        <div className="catalog-search">
+          <input
+            type="text"
+            placeholder="Search products..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="search-input"
+          />
         </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+      </header>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      <div className="category-pills">
+        {categories.map((cat) => (
+          <button
+            key={cat}
+            className={`pill-btn ${selectedCategory === cat ? 'active' : ''}`}
+            onClick={() => setSelectedCategory(cat)}
+          >
+            {cat}
+          </button>
+        ))}
+      </div>
+
+      <div className="products-grid">
+        {filteredProducts.map((product) => (
+          <div key={product.id} className="product-card">
+            <div className="product-image-container" onClick={() => setSelectedProduct(product)}>
+              <img src={product.image} alt={product.name} className="product-image" />
+              <span className="product-category-badge">{product.category}</span>
+            </div>
+            <div className="product-details">
+              <div className="product-rating">
+                <span className="stars">★ {product.rating}</span>
+                <span className="reviews">({product.reviewsCount})</span>
+              </div>
+              <h3 className="product-name" onClick={() => setSelectedProduct(product)}>
+                {product.name}
+              </h3>
+              <p className="product-description">{product.description}</p>
+              <div className="product-footer">
+                <span className="product-price">${product.price.toFixed(2)}</span>
+                <div className="card-actions">
+                  <button
+                    className="btn-secondary"
+                    onClick={() => setSelectedProduct(product)}
+                  >
+                    Details
+                  </button>
+                  <button
+                    className="btn-primary"
+                    onClick={(e) => handleAddToCart(product, e)}
+                  >
+                    Add to Cart
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {filteredProducts.length === 0 && (
+        <div className="empty-catalog">
+          <p>No products found matching your search.</p>
+        </div>
+      )}
+
+      {selectedProduct && (
+        <div className="modal-overlay" onClick={() => setSelectedProduct(null)}>
+          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
+            <button className="modal-close" onClick={() => setSelectedProduct(null)}>
+              &times;
+            </button>
+            <div className="modal-body">
+              <div className="modal-image-wrapper">
+                <img src={selectedProduct.image} alt={selectedProduct.name} />
+              </div>
+              <div className="modal-info">
+                <span className="product-category-badge">{selectedProduct.category}</span>
+                <h2>{selectedProduct.name}</h2>
+                <div className="product-rating">
+                  <span className="stars">★ {selectedProduct.rating}</span>
+                  <span className="reviews">({selectedProduct.reviewsCount} verified reviews)</span>
+                </div>
+                <p className="modal-price">${selectedProduct.price.toFixed(2)}</p>
+                <p className="modal-desc">{selectedProduct.description}</p>
+
+                <div className="specs-container">
+                  <h4>Key Features:</h4>
+                  <ul>
+                    {selectedProduct.specs.map((spec, i) => (
+                      <li key={i}>{spec}</li>
+                    ))}
+                  </ul>
+                </div>
+
+                <button
+                  className="btn-primary modal-add-btn"
+                  onClick={() => {
+                    handleAddToCart(selectedProduct);
+                    setSelectedProduct(null);
+                  }}
+                >
+                  Add to Cart - ${selectedProduct.price.toFixed(2)}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }
 
-export default App
+export default function App() {
+  let hasStore = true;
+  try {
+    useStore();
+  } catch (e) {
+    hasStore = false;
+  }
+
+  if (!hasStore) {
+    return (
+      <Provider store={localStore}>
+        <CatalogContent />
+      </Provider>
+    );
+  }
+
+  return <CatalogContent />;
+}
