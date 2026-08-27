@@ -1,0 +1,38 @@
+{
+  "name": "cross-mfe-e-commerce",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cross-MFE E-Commerce Application with Shared Cart State & Module Federation",
+  "workspaces": [
+    "shared",
+    "host",
+    "catalog-mfe",
+    "cart-mfe"
+  ],
+  "scripts": {
+    "dev": "concurrently -n \"CATALOG,CART,HOST\" -c \"cyan,magenta,green\" \"npm run serve:catalog\" \"npm run serve:cart\" \"npm run dev:host\"",
+    "dev:standalone": "concurrently -n \"CATALOG,CART,HOST\" -c \"cyan,magenta,green\" \"npm run dev:catalog\" \"npm run dev:cart\" \"npm run dev:host\"",
+    "dev:host": "npm run dev --workspace=host",
+    "dev:catalog": "npm run dev --workspace=catalog-mfe",
+    "dev:cart": "npm run dev --workspace=cart-mfe",
+    "build": "npm run build --workspace=shared && npm run build --workspace=catalog-mfe && npm run build --workspace=cart-mfe && npm run build --workspace=host",
+    "build:remotes": "npm run build --workspace=catalog-mfe && npm run build --workspace=cart-mfe",
+    "serve:catalog": "npm run preview --workspace=catalog-mfe",
+    "serve:cart": "npm run preview --workspace=cart-mfe",
+    "serve:host": "npm run preview --workspace=host",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^6.4.2",
+    "@testing-library/react": "^14.2.1",
+    "@types/node": "^20.11.24",
+    "@types/react": "^18.2.61",
+    "@types/react-dom": "^18.2.19",
+    "concurrently": "^8.2.2",
+    "jsdom": "^24.0.0",
+    "typescript": "^5.3.3",
+    "vite": "^5.1.4",
+    "vitest": "^1.3.1"
+  }
+}
