@@ -1,1102 +1,439 @@
-# Assignment 2 — MFE Assignment: Cross-MFE E-Commerce App with Shared Cart State
+# Cross-MFE E-Commerce App with Shared Cart (Module Federation)
 
-## 📌 Overview
+## Overview
 
-In this assignment, you will build a small **E-Commerce application using Micro Frontends (MFEs)** and **Module Federation**.
+This project is a small **E-Commerce application** built with **Micro Frontends (MFEs)** and **Vite Module Federation**.
 
-The application will consist of multiple independently developed and deployed Micro Frontends that communicate and share data with each other.
+It demonstrates the **Data-Sharing Toolbox** from Lecture 2:
 
-The primary goal of this assignment is to understand and demonstrate the **Data-Sharing Toolbox** introduced in Lecture 2:
+| Mechanism | Use in this app |
+|---|---|
+| `localStorage` | Persist cart across browser refreshes |
+| `sessionStorage` | Recently viewed product + checkout step (tab session) |
+| Cookies | Currency preference + cart session id |
+| Query Parameters | `?productId=` product details, `?coupon=` cart discount |
+| Custom Events | `cart:item-added` from Catalog → Cart/Host |
+| Shared Redux | Single cart store shared across Host, Catalog, and Cart |
 
-- `localStorage`
-- `sessionStorage`
-- Cookies
-- Query Parameters
-- Custom Events
-- Shared Redux State through Module Federation
-
-You will implement a **Product Catalog MFE** and a **Shopping Cart MFE**, and demonstrate how data can be passed between these independent applications using different state/data-sharing mechanisms.
-
-> **Important:** The goal is not only to make the application work. You must also explain **when, why, and where each data-sharing mechanism should be used**, including its advantages and limitations.
+The goal is not only a working cart — it is to show **when, why, and where** each mechanism should be used.
 
 ---
 
-# 🎯 Learning Objectives
-
-By completing this assignment, you should be able to:
-
-1. Understand the architecture of Micro Frontends.
-2. Configure and use **Webpack Module Federation**.
-3. Build independently deployable MFEs.
-4. Share UI/components between MFEs.
-5. Share application state between MFEs.
-6. Understand different browser-based data-sharing mechanisms.
-7. Implement communication between independent MFEs.
-8. Compare different approaches to cross-MFE communication.
-9. Identify the appropriate data-sharing mechanism for different use cases.
-10. Understand the trade-offs between loosely coupled and tightly coupled MFEs.
-
----
-
-# 🏗️ Application Requirements
-
-You will build an E-Commerce application consisting of at least the following applications:
+## Architecture
 
 ```text
                     ┌─────────────────────┐
-                    │       Host App      │
+                    │       Host App      │  :5000
                     │   E-Commerce Shell  │
+                    │  Shared Redux Store │
                     └──────────┬──────────┘
-                               │
+                               │ Module Federation
                 ┌──────────────┴──────────────┐
                 │                             │
        ┌────────▼────────┐          ┌────────▼────────┐
        │  Catalog MFE    │          │    Cart MFE     │
-       │                 │          │                 │
+       │     :5001       │          │     :5002       │
        │ Product Listing │          │ Cart Items      │
-       │ Product Details │          │ Quantity        │
-       │ Add to Cart     │          │ Total Price     │
+       │ Product Details │          │ Quantity/Total  │
+       │ Add to Cart     │          │ Coupons/Events  │
        └─────────────────┘          └─────────────────┘
+                               │
+                    ┌──────────▼──────────┐
+                    │  @mfe-ecommerce/    │
+                    │  shared             │
+                    │  cartSlice, utils   │
+                    └─────────────────────┘
 ```
 
-### Required Applications
-
-#### 1. Host / Shell Application
-
-The Host application should:
-
-- Load the Catalog MFE.
-- Load the Cart MFE.
-- Provide basic navigation.
-- Display the overall application layout.
-- Integrate the independent MFEs using Module Federation.
-
-#### 2. Catalog MFE
-
-The Catalog MFE should:
-
-- Display a list of products.
-- Display at least:
-  - Product name
-  - Price
-  - Image
-  - Description
-- Allow users to add products to the cart.
-- Allow users to view product details.
-- Communicate the selected product to the Cart MFE.
-
-#### 3. Cart MFE
-
-The Cart MFE should:
-
-- Display products added to the cart.
-- Display quantity for each product.
-- Allow users to increase/decrease quantity.
-- Allow users to remove products.
-- Display subtotal/total price.
-- Display the total number of items.
-
----
-
-# 🧰 Technology Requirements
-
-You must use the following technologies:
-
-- React
-- JavaScript or TypeScript
-- Module Federation
-- Redux Toolkit
-- React Router
-- HTML5 Web APIs where applicable
-
-You may use:
-
-- Vite with Module Federation
-- Webpack Module Federation
-- CSS / Tailwind CSS / Material UI
-- Any suitable icon library
-- Any mock product API or local JSON data
-
-> The recommended implementation is React + TypeScript + Redux Toolkit + Module Federation.
-
----
-
-# 📦 Required Project Structure
-
-Your repository should follow a structure similar to:
-
-```text
-mfe-ecommerce/
-│
-├── host/
-│   ├── src/
-│   ├── package.json
-│   └── ...
-│
-├── catalog-mfe/
-│   ├── src/
-│   ├── package.json
-│   └── ...
-│
-├── cart-mfe/
-│   ├── src/
-│   ├── package.json
-│   └── ...
-│
-├── shared/
-│   └── ...
-│
-└── README.md
-```
-
-You may choose a different structure if your architecture is clearly documented.
-
----
-
-# 🔄 Part 1 — Module Federation Setup
-
-Configure Module Federation so that the Host application can consume the Catalog and Cart MFEs independently.
-
-For example:
-
-```text
-Host
- ├── Catalog MFE
- └── Cart MFE
-```
-
-The MFEs should be exposed remotely and consumed by the Host application.
-
-### Requirements
-
-- Catalog MFE must be independently runnable.
-- Cart MFE must be independently runnable.
-- Host must consume both MFEs.
-- MFEs should not be directly copied into the Host application.
-- Remote modules should be loaded using Module Federation.
-
----
-
-# 🛒 Part 2 — Basic E-Commerce Functionality
-
-Implement the following functionality.
-
-## Product Catalog
-
-The Catalog MFE should display a minimum of **8 products**.
-
-Example:
-
-```text
-Product
--------------------------
-Name: Wireless Headphones
-Price: $99
-Description: ...
-[Add to Cart]
-```
-
-Users should be able to click:
-
-```text
-Add to Cart
-```
-
-and the selected product should become available to the Cart MFE.
-
----
-
-## Shopping Cart
-
-The Cart MFE should display:
-
-```text
-Shopping Cart
-
-Wireless Headphones
-$99
-Quantity: 2
-
-Laptop Stand
-$49
-Quantity: 1
-
---------------------
-Total Items: 3
-Total: $247
-```
-
-Users should be able to:
-
-- Add items
-- Remove items
-- Increase quantity
-- Decrease quantity
-- Clear the cart
-- View total items
-- View total price
-
----
-
-# 🧰 Part 3 — Data-Sharing Toolbox
-
-This is the **core part of the assignment**.
-
-You must demonstrate how data can be shared between independent MFEs using the following mechanisms.
-
----
-
-# 1️⃣ localStorage
-
-Use `localStorage` to persist cart-related information.
-
-### Requirement
-
-When a user adds an item to the cart:
-
-```text
-Catalog MFE
-     ↓
-localStorage
-     ↓
-Cart MFE
-```
-
-The cart should remain available even after refreshing the browser.
-
-### Demonstrate
-
-- Saving cart data.
-- Reading cart data.
-- Updating cart data.
-- Removing cart data.
-- Handling an empty cart.
-
-### Example
-
-```javascript
-localStorage.setItem(
-  "cart",
-  JSON.stringify(cart)
-);
-```
-
-### Explain
-
-In your documentation, explain:
-
-- Why localStorage is useful.
-- What happens when the browser is refreshed.
-- Whether localStorage is shared between MFEs.
-- Security considerations.
-- Limitations of localStorage.
-
----
-
-# 2️⃣ sessionStorage
-
-Use `sessionStorage` for temporary information.
-
-### Requirement
-
-Use `sessionStorage` to store something such as:
-
-```text
-currentProduct
-recentlyViewedProduct
-checkoutStep
-```
-
-For example:
-
-```javascript
-sessionStorage.setItem(
-  "recentProduct",
-  JSON.stringify(product)
-);
-```
-
-### Demonstrate
-
-The stored information should be available while the browser tab/session remains active.
-
-### Explain
-
-Document:
-
-- Difference between `localStorage` and `sessionStorage`.
-- When sessionStorage is more appropriate.
-- What happens when the browser/tab is closed.
-- Whether sessionStorage should be used for persistent cart state.
-
----
-
-# 3️⃣ Cookies
-
-Use cookies to share a small piece of information between the applications.
-
-### Requirement
-
-Store information such as:
-
-```text
-currency=USD
-```
-
-or:
-
-```text
-cartSessionId=12345
-```
-
-Example:
-
-```javascript
-document.cookie = "currency=USD; path=/";
-```
-
-### Demonstrate
-
-The application should read the cookie from another MFE.
-
-### Explain
-
-Document:
-
-- What cookies are.
-- When cookies are appropriate.
-- Cookie size limitations.
-- `HttpOnly`
-- `Secure`
-- `SameSite`
-- Why sensitive information should not be stored in normal client-readable cookies.
-
----
-
-# 4️⃣ Query Parameters
-
-Use URL query parameters to share information between MFEs.
-
-### Requirement
-
-Implement a flow such as:
-
-```text
-/catalog/product/10
-```
-
-or:
-
-```text
-/catalog?productId=10
-```
-
-For example:
-
-```text
-/cart?coupon=SAVE10
-```
-
-The Cart MFE should be able to read the parameter.
-
-### Example
-
-```javascript
-const params = new URLSearchParams(window.location.search);
-
-const productId = params.get("productId");
-```
-
-### Demonstrate
-
-Use query parameters for information that should be:
-
-- Shareable
-- Bookmarkable
-- Visible in the URL
-- Preserved when navigating between applications
-
-### Explain
-
-Discuss:
-
-- Advantages of query parameters.
-- URL visibility.
-- Security implications.
-- Appropriate use cases.
-
----
-
-# 5️⃣ Custom Events
-
-Use browser Custom Events to communicate between the Catalog and Cart MFEs.
-
-### Requirement
-
-When a user clicks:
-
-```text
-Add to Cart
-```
-
-the Catalog MFE should dispatch a custom event.
-
-Example:
-
-```javascript
-window.dispatchEvent(
-  new CustomEvent("cart:item-added", {
-    detail: product
-  })
-);
-```
-
-The Cart MFE should listen for this event:
-
-```javascript
-window.addEventListener(
-  "cart:item-added",
-  handleAddToCart
-);
-```
-
-### Demonstrate
-
-The following flow should work:
-
-```text
-Catalog MFE
-     │
-     │ CustomEvent
-     ▼
-Browser Window
-     │
-     ▼
-Cart MFE
-```
-
-### Explain
-
-Document:
-
-- Why Custom Events are useful.
-- Advantages of loose coupling.
-- Limitations of Custom Events.
-- How event naming should be handled.
-- What happens if the receiving MFE is not mounted.
-
----
-
-# 6️⃣ Shared Redux State via Module Federation
-
-This is the **most important implementation requirement**.
-
-You must demonstrate sharing Redux state between the Catalog and Cart MFEs through Module Federation.
-
-The goal is to create a shared cart state such as:
-
-```javascript
-{
-  cart: {
-    items: [
-      {
-        id: 1,
-        name: "Wireless Headphones",
-        price: 99,
-        quantity: 2
-      }
-    ],
-    totalItems: 2,
-    totalPrice: 198
-  }
-}
-```
-
----
-
-## Shared Redux Architecture
-
-The expected architecture is:
+**Shared Redux flow**
 
 ```text
                  ┌─────────────────────┐
-                 │   Shared Redux Store │
-                 │                     │
-                 │   cartSlice         │
+                 │   Shared Redux Store │  (window.__MFE_SHARED_STORE__)
+                 │   cartSlice          │
                  └──────────┬──────────┘
                             │
                  ┌──────────┴──────────┐
                  │                     │
           ┌──────▼──────┐       ┌──────▼──────┐
           │ Catalog MFE │       │   Cart MFE   │
-          │             │       │              │
           │ dispatch()  │       │ useSelector()│
           └─────────────┘       └──────────────┘
 ```
 
-### Requirements
-
-The shared Redux state should contain at least:
-
-```text
-cart.items
-cart.totalItems
-cart.totalPrice
-```
-
-The Catalog MFE should be able to:
-
-```text
-dispatch(addToCart(product))
-```
-
-The Cart MFE should be able to:
-
-```text
-useSelector(state => state.cart)
-```
-
-The state must be shared rather than maintaining two unrelated Redux stores.
+Host creates the store once, exposes it on `window`, and wraps the app in `<Provider>`. Federated remotes reuse the same store and the same singleton `react-redux` instance (Module Federation `shared` config).
 
 ---
-
-# 🔗 Module Federation Shared Dependencies
-
-Ensure dependencies such as React and Redux are configured correctly to avoid multiple instances where appropriate.
-
-For example:
-
-```text
-react
-react-dom
-react-redux
-@reduxjs/toolkit
-```
-
-should be configured appropriately as shared dependencies.
-
-You must document your Module Federation configuration and explain why these dependencies are shared.
-
----
-
-# 🧪 Part 4 — Demonstration Requirements
-
-Your application must demonstrate all six mechanisms.
-
-| Mechanism | Required Demonstration |
-|---|---|
-| localStorage | Persistent cart/session data |
-| sessionStorage | Temporary browsing/session data |
-| Cookies | Shared preference/session information |
-| Query Parameters | Product/navigation information |
-| Custom Events | Add-to-cart communication |
-| Shared Redux | Centralized cross-MFE cart state |
-
----
-
-# 🔍 Part 5 — Comparison & Justification
-
-Create a section in your README called:
-
-```text
-## Data-Sharing Mechanism Comparison
-```
-
-Compare all six mechanisms.
-
-Your comparison should include:
-
-| Mechanism | Persistence | Communication | Coupling | Best Use Case | Limitations |
-|---|---|---|---|---|---|
-| localStorage | Long-term | Indirect | Low | Persistent client data | Browser-only |
-| sessionStorage | Session | Indirect | Low | Temporary session data | Limited lifetime |
-| Cookies | Configurable | Browser/Server | Low | Small session/preferences | Size/security constraints |
-| Query Params | URL-based | Navigation | Low | Shareable navigation state | Visible in URL |
-| Custom Events | Runtime | Direct events | Low | MFE communication | Requires active listeners |
-| Shared Redux | Runtime | Direct state | Higher | Complex shared application state | Stronger coupling |
-
-> The table above is a starting point. You must expand the explanation in your own words based on your implementation.
-
----
-
-# 💡 Part 6 — Architecture Justification
-
-In your README, answer the following questions.
-
-### Question 1
-
-Why would you choose **Custom Events** instead of Redux for communication between two independent MFEs?
-
----
-
-### Question 2
-
-When would `localStorage` be a better choice than Redux?
-
----
-
-### Question 3
-
-When should `sessionStorage` be used instead of `localStorage`?
-
----
-
-### Question 4
-
-Why should sensitive information generally not be stored in query parameters?
-
----
-
-### Question 5
-
-What are the advantages and disadvantages of using a shared Redux store across MFEs?
-
----
-
-### Question 6
-
-Does sharing Redux state increase coupling between MFEs? Explain.
-
----
-
-### Question 7
-
-If the Cart MFE is deployed independently from the Catalog MFE, which communication mechanisms would make the MFEs more independent?
-
-Explain your answer.
-
----
-
-### Question 8
-
-If the user refreshes the browser, which data-sharing mechanisms will retain their data?
-
-Explain the behavior of:
-
-- localStorage
-- sessionStorage
-- cookies
-- query parameters
-- Custom Events
-- Redux
-
----
-
-# 🧪 Part 7 — Testing
-
-You should include tests for important functionality.
-
-At minimum, test:
-
-### Catalog MFE
-
-- Products render correctly.
-- Add to Cart works.
-- Custom event is dispatched.
-- Redux action is dispatched.
-
-### Cart MFE
-
-- Cart items render.
-- Quantity can be increased.
-- Quantity can be decreased.
-- Items can be removed.
-- Total price is calculated correctly.
-- Cart can be cleared.
-
-### Data Sharing
-
-Test at least:
-
-- localStorage persistence.
-- sessionStorage behavior.
-- Query parameter parsing.
-- Custom event handling.
-- Shared Redux state.
-
-Recommended tools:
-
-```text
-Jest
-React Testing Library
-```
-
----
-
-# 📸 Part 8 — Screenshots / Demo
-
-Include screenshots or a short GIF/video demonstrating:
-
-### 1. Catalog
-
-Show:
-
-```text
-Product Listing
-     ↓
-Add to Cart
-```
-
-### 2. Cart
-
-Show:
-
-```text
-Cart
-     ↓
-Quantity
-     ↓
-Total
-```
-
-### 3. localStorage
-
-Show the cart data in browser DevTools.
-
-### 4. sessionStorage
-
-Show the session data in browser DevTools.
-
-### 5. Cookies
-
-Show the cookie in browser DevTools.
-
-### 6. Query Parameters
-
-Show an example URL.
-
-### 7. Custom Events
-
-Show the communication flow in your implementation.
-
-### 8. Shared Redux
-
-Show Redux DevTools demonstrating the shared cart state.
-
----
-
-# 📁 Expected Deliverables
-
-Your GitHub repository must contain:
-
-```text
-├── host/
-├── catalog-mfe/
-├── cart-mfe/
-├── README.md
-├── package.json
-└── ...
-```
-
-Your submission must include:
-
-- Working Host application.
-- Working Catalog MFE.
-- Working Cart MFE.
-- Module Federation configuration.
-- Shared Redux implementation.
-- localStorage implementation.
-- sessionStorage implementation.
-- Cookie implementation.
-- Query parameter implementation.
-- Custom Events implementation.
-- Unit/component tests.
-- Architecture documentation.
-- Data-sharing comparison.
-- Screenshots or demo video.
-
----
-
-# 📖 README Documentation Requirements
-
-Your README must contain the following sections:
-
-```text
-# Project Title
-
-## Overview
-
-## Architecture
 
 ## Technologies Used
 
+- React 18 + TypeScript
+- Vite 5 + `@originjs/vite-plugin-federation`
+- Redux Toolkit + React Redux
+- React Router DOM
+- Vitest + React Testing Library
+- HTML5 Web APIs (`localStorage`, `sessionStorage`, cookies, CustomEvent, URLSearchParams)
+
+---
+
 ## Project Structure
+
+```text
+mfe-ecommerce/
+├── host/                 # Shell app (consumes remotes)
+├── catalog-mfe/          # Product catalog remote
+├── cart-mfe/             # Shopping cart remote
+├── shared/               # Shared types, Redux slice, storage helpers
+├── screenshots/          # Demo screenshots placeholders
+├── package.json          # npm workspaces root
+└── README.md
+```
+
+---
 
 ## Running the Application
 
+> **Important:** With Vite Module Federation (`@originjs/vite-plugin-federation`), remotes must be **built and previewed** so `remoteEntry.js` is available. Start remotes before (or with) the Host.
+
+### 1. Install dependencies
+
+```bash
+npm install
+```
+
+### 2. Start everything (recommended)
+
+```bash
+npm run dev
+```
+
+This builds Catalog + Cart, previews them on ports **5001** / **5002**, and starts the Host on **5000**.
+
+### 3. Or start apps individually (three terminals)
+
+```bash
+# Terminal 1 — Catalog remote
+npm run build:catalog && npm run preview:catalog
+
+# Terminal 2 — Cart remote
+npm run build:cart && npm run preview:cart
+
+# Terminal 3 — Host shell
+npm run dev:host
+```
+
+### URLs
+
+| App | URL |
+|---|---|
+| Host (shell) | http://localhost:5000 |
+| Catalog MFE (standalone) | http://localhost:5001 |
+| Cart MFE (standalone) | http://localhost:5002 |
+
+### Tests
+
+```bash
+npm test
+# or
+npm run test:shared
+npm run test:catalog
+npm run test:cart
+```
+
+---
+
 ## Module Federation Configuration
+
+### Catalog remote (`catalog-mfe/vite.config.ts`)
+
+- **Name:** `catalog`
+- **Exposes:** `./CatalogApp`, `./ProductList`
+- **Port:** 5001
+- **Shared (singleton):** `react`, `react-dom`, `react-redux`, `@reduxjs/toolkit`
+
+### Cart remote (`cart-mfe/vite.config.ts`)
+
+- **Name:** `cart`
+- **Exposes:** `./CartApp`, `./CartView`
+- **Port:** 5002
+- **Shared (singleton):** same as Catalog
+
+### Host (`host/vite.config.ts`)
+
+- **Remotes:**
+  - `catalog` → `http://localhost:5001/assets/remoteEntry.js`
+  - `cart` → `http://localhost:5002/assets/remoteEntry.js`
+- **Shared (singleton):** same libraries
+
+### Why share these dependencies?
+
+If each MFE bundled its own React / React-Redux, you would get **multiple React instances** and **broken Context** (Redux Provider from Host would be invisible to remotes). Marking them as `singleton: true` ensures one copy at runtime so Shared Redux works across MFEs.
+
+---
 
 ## Catalog MFE
 
+- Displays **8 products** (name, price, image, description, category)
+- **Add to Cart** → Shared Redux `dispatch(addToCart)` + Custom Event + `sessionStorage`
+- **Product details** via query param `?productId=1`
+- Independently runnable on port 5001
+
+---
+
 ## Cart MFE
+
+- Lists cart items with quantity controls (+ / −)
+- Remove item, clear cart
+- Shows **total items** and **total price** (computed, never hardcoded)
+- Reads coupon from `?coupon=SAVE10`
+- Listens for `cart:item-added` Custom Events
+- Shows currency + cart session cookies
+- Checkout step stored in `sessionStorage`
+- Independently runnable on port 5002
+
+---
 
 ## Data-Sharing Toolbox
 
 ### localStorage
 
+**Where:** `shared/src/utils/storage.ts` + `cartSlice` persistence hooks  
+**What:** Full cart JSON under key `mfe-ecommerce-cart`
+
+```text
+Catalog MFE  →  dispatch(addToCart)  →  saveCartToLocalStorage
+                                            ↓
+                                      localStorage
+                                            ↓
+Cart MFE / refresh  →  loadCartFromLocalStorage / initial state
+```
+
+**Why useful:** Survives refresh and browser restarts; shared across all MFEs on the same origin.  
+**Security:** Readable by any JS on the page (XSS risk); never store secrets/tokens here.  
+**Limits:** ~5MB; synchronous API; same-origin only; not sent to servers.
+
 ### sessionStorage
+
+**Where:** recently viewed product (`recentProduct`) and checkout step (`checkoutStep`)  
+**What:** Tab-scoped temporary UI context
+
+**Difference vs localStorage:** Cleared when the tab/window closes; not shared across tabs.  
+**When appropriate:** Wizard steps, temporary filters, “just viewed” hints — not the durable cart.  
+**Should it hold the cart?** No — users expect cart to survive refresh/new tab.
 
 ### Cookies
 
+**Where:** `currency=USD|EUR|GBP`, `cartSessionId=...`  
+**What:** Small preferences readable by Host, Catalog, and Cart on the same site
+
+**When appropriate:** Tiny prefs that may also need to go to a server later.  
+**Limits:** ~4KB per cookie.  
+**Flags:** `HttpOnly` (not readable by JS — good for auth tokens), `Secure` (HTTPS only), `SameSite` (CSRF mitigation). This demo uses client-readable cookies with `SameSite=Lax` for teaching purposes — **do not store passwords/tokens in normal JS-readable cookies**.
+
 ### Query Parameters
+
+**Where:** `/catalog?productId=10`, `/cart?coupon=SAVE10`  
+**What:** Bookmarkable navigation / shareable promo state
+
+**Advantages:** Shareable, visible, works across independently deployed MFEs via URL.  
+**Security:** Visible in history, logs, and Referer — never put secrets, tokens, or PII in query strings.
 
 ### Custom Events
 
+**Where:** Catalog dispatches `cart:item-added`; Cart listens and logs  
+
+```text
+Catalog MFE ──CustomEvent──▶ window ──▶ Cart MFE
+```
+
+**Why useful:** Very loose coupling; no shared store required.  
+**Limits:** If the listener MFE is not mounted, the event is lost (unless you also persist elsewhere). Naming should be namespaced (`cart:item-added`).
+
 ### Shared Redux State
+
+**Where:** `shared/src/store` — singleton on `window.__MFE_SHARED_STORE__`  
+**Shape:**
+
+```js
+{
+  cart: {
+    items: [{ id, name, price, quantity, image }],
+    totalItems: number,
+    totalPrice: number
+  }
+}
+```
+
+Catalog: `dispatch(addToCart(product))`  
+Cart: `useSelector(state => state.cart)`  
+
+This is the **primary** cross-MFE cart source of truth when both remotes run inside the Host.
+
+---
 
 ## Data-Sharing Mechanism Comparison
 
+| Mechanism | Persistence | Communication | Coupling | Best Use Case | Limitations |
+|---|---|---|---|---|---|
+| localStorage | Long-term (until cleared) | Indirect (same origin) | Low | Durable client cart/prefs | Browser-only; XSS-readable; sync API |
+| sessionStorage | Tab session | Indirect | Low | Temporary UI/session steps | Lost on tab close; not cross-tab |
+| Cookies | Configurable (`max-age`) | Browser ↔ optional server | Low | Small prefs / session ids | Size ~4KB; security flags matter |
+| Query Params | URL lifetime | Navigation | Low | Shareable product/coupon links | Visible; not for secrets |
+| Custom Events | Runtime only | Direct `window` events | Very low | Fire-and-forget MFE signals | Needs active listener; no history |
+| Shared Redux | Runtime (+ we mirror to localStorage) | Direct state | Higher | Complex shared UI state | Stronger contract between MFEs |
+
+**In this implementation:** Redux is the live UI source of truth; localStorage is the durability layer; Custom Events demonstrate loose coupling; cookies/query/sessionStorage cover prefs and navigation.
+
+---
+
 ## Architecture Decisions
+
+### Question 1 — Why Custom Events instead of Redux?
+
+Choose Custom Events when MFEs must stay **independently deployable** with **no shared library contract**, you only need one-way notifications, and losing an event if a remote is down is acceptable. Redux is better when many components need consistent derived state (totals, badges) immediately.
+
+### Question 2 — When is localStorage better than Redux?
+
+When you need data to **survive refresh** or be read by apps that do not mount a Redux Provider (or run in another tab). Redux alone is in-memory; we combine both: Redux for UI, localStorage for persistence.
+
+### Question 3 — sessionStorage vs localStorage?
+
+Use **sessionStorage** for ephemeral, tab-private data (checkout wizard step, unsaved form draft). Use **localStorage** for cart-like data the user expects after closing the browser.
+
+### Question 4 — Why not put secrets in query parameters?
+
+URLs appear in browser history, server logs, analytics, screenshots, and the `Referer` header. Tokens or personal data in query strings are easily leaked.
+
+### Question 5 — Pros/cons of a shared Redux store across MFEs?
+
+**Pros:** Single source of truth; predictable updates; easy derived values (badge counts).  
+**Cons:** Stronger coupling to a shared schema; versioning/deploy coordination; need singleton React-Redux via Module Federation.
+
+### Question 6 — Does shared Redux increase coupling?
+
+**Yes.** MFEs must agree on action types, state shape, and shared dependency versions. That is tighter than Custom Events or URL-based communication, but appropriate for a cohesive e-commerce shell.
+
+### Question 7 — Independent Catalog vs Cart deployments — which mechanisms keep MFEs more independent?
+
+**Most independent:** Query params, Custom Events, localStorage/sessionStorage/cookies (browser platform contracts).  
+**More coupled:** Shared Redux (shared package + singleton runtime).  
+For fully separate deployments with minimal contracts, prefer events + storage + URL; use shared Redux when the shell owns composition and UX consistency matters more than isolation.
+
+### Question 8 — What survives a browser refresh?
+
+| Mechanism | After refresh |
+|---|---|
+| localStorage | **Retained** |
+| sessionStorage | **Retained** (same tab) |
+| cookies | **Retained** (until expiry) |
+| query parameters | **Retained** if still in the URL |
+| Custom Events | **Lost** (runtime only) |
+| Redux (in-memory) | **Lost**, then **rehydrated** from localStorage in this app |
+
+---
 
 ## Testing
 
+Tests use **Vitest** + **React Testing Library**.
+
+### Catalog MFE
+
+- Products render (8+)
+- Add to Cart updates Redux
+- Custom event `cart:item-added` is dispatched
+- `sessionStorage` recent product is written
+
+### Cart MFE
+
+- Items render; qty +/−; remove; clear; totals
+- Custom event log updates
+
+### Shared package
+
+- localStorage save/load/clear
+- sessionStorage behavior
+- Query param parsing + coupon discount
+- Cookie currency
+- Custom event dispatch
+- Redux totals/quantity math
+
+```bash
+npm test
+```
+
+---
+
 ## Screenshots / Demo
+
+Capture these while the app is running and place them in `screenshots/`:
+
+1. **Catalog** — product grid + Add to Cart (`screenshots/01-catalog.png`)
+2. **Cart** — quantities and totals (`screenshots/02-cart.png`)
+3. **localStorage** — DevTools → Application → Local Storage → `mfe-ecommerce-cart`
+4. **sessionStorage** — `recentProduct` / `checkoutStep`
+5. **Cookies** — `currency`, `cartSessionId`
+6. **Query params** — URL bar showing `/catalog?productId=1` or `/cart?coupon=SAVE10`
+7. **Custom Events** — Cart page event log after Add to Cart
+8. **Shared Redux** — Redux DevTools or Host **Data Toolbox** page showing live `cart` state
+
+Open **Data Toolbox** at http://localhost:5000/toolbox for a live view of all six mechanisms.
+
+A short walkthrough:
+
+1. Open http://localhost:5000 → Catalog  
+2. Add “Wireless Headphones”  
+3. Badge updates (Shared Redux)  
+4. Open Cart — item + totals visible  
+5. Change quantity / clear cart  
+6. Refresh — cart still there (localStorage)  
+7. Visit `/cart?coupon=SAVE10` — discount applied  
+8. Change currency in header — cookie updated  
+
+---
 
 ## Challenges & Solutions
 
+| Challenge | Solution |
+|---|---|
+| Multiple React/Redux copies break Context | MF `shared` singletons for react, react-dom, react-redux, RTK |
+| Shared package duplicated per bundle → multiple stores | Store singleton on `window.__MFE_SHARED_STORE__` |
+| Vite remotes need `remoteEntry.js` | Build + `vite preview` remotes; Host loads preview URLs |
+| Custom Event + Redux both adding items | Catalog owns `dispatch`; Cart only **logs** events (no double add) |
+| Remote load failures | Host `ErrorBoundary` + Suspense fallbacks with clear instructions |
+
+---
+
 ## Conclusion
-```
+
+This assignment shows that Micro Frontends can communicate in many ways. There is no single “best” tool:
+
+- Prefer **Shared Redux** for rich, synchronous UI state inside a composed shell  
+- Prefer **localStorage** for durability  
+- Prefer **sessionStorage** for tab-private temporary state  
+- Prefer **cookies** for tiny prefs / session identifiers  
+- Prefer **query params** for shareable navigation  
+- Prefer **Custom Events** for loose, decoupled signals  
+
+> If I have two independent Micro Frontends, how should they share data?  
+> Choose based on **persistence, coupling, security, and whether both MFEs are mounted**.
 
 ---
 
-# ▶️ Running the Application
+## Submission Checklist
 
-Your project should provide clear instructions for running all applications.
-
-For example:
-
-```bash
-# Install dependencies
-npm install
-
-# Start Host
-npm run dev:host
-
-# Start Catalog MFE
-npm run dev:catalog
-
-# Start Cart MFE
-npm run dev:cart
-```
-
-You may use different commands depending on your implementation.
-
-Clearly document the actual commands used by your project.
+- [x] Host application works
+- [x] Catalog MFE works independently
+- [x] Cart MFE works independently
+- [x] Module Federation configured
+- [x] Add / update qty / remove / clear cart
+- [x] Totals calculated (not hardcoded)
+- [x] localStorage, sessionStorage, cookies, query params, Custom Events, Shared Redux
+- [x] Redux state actually shared across MFEs
+- [x] Tests included
+- [x] README with architecture, comparison, and justification answers
 
 ---
 
-# 🌐 Expected Application Flow
+## License
 
-The following is an example of the expected user journey:
-
-```text
-1. User opens the E-Commerce application
-                 ↓
-2. Host loads Catalog MFE
-                 ↓
-3. User browses products
-                 ↓
-4. User clicks "Add to Cart"
-                 ↓
-5. Catalog communicates with Cart
-                 ↓
-6. Cart state is updated
-                 ↓
-7. Cart badge updates
-                 ↓
-8. User opens Cart
-                 ↓
-9. Cart MFE displays selected products
-                 ↓
-10. User changes quantity
-                 ↓
-11. Total price is recalculated
-```
-
----
-
-# ⭐ Bonus Requirements
-
-The following are optional but can earn bonus marks.
-
-## Bonus 1 — Wishlist MFE
-
-Create a third MFE:
-
-```text
-Wishlist MFE
-```
-
-Allow users to add/remove wishlist items.
-
----
-
-## Bonus 2 — Authentication MFE
-
-Create an authentication MFE that shares:
-
-```text
-user
-isAuthenticated
-token/session information
-```
-
-with other MFEs.
-
----
-
-## Bonus 3 — Cross-Tab Synchronization
-
-Use the browser `storage` event to synchronize cart changes across browser tabs.
-
-Example:
-
-```javascript
-window.addEventListener("storage", handleStorageChange);
-```
-
----
-
-## Bonus 4 — Offline Support
-
-Allow users to continue viewing their cart when temporarily offline.
-
----
-
-## Bonus 5 — Independent Deployment
-
-Deploy:
-
-```text
-Host MFE
-Catalog MFE
-Cart MFE
-```
-
-independently and configure the Host to consume the remotely deployed MFEs.
-
----
-
-# 📊 Evaluation Criteria
-
-| Category | Marks |
-|---|---:|
-| Micro Frontend Architecture | 10 |
-| Module Federation Configuration | 15 |
-| Catalog MFE | 10 |
-| Cart MFE | 10 |
-| localStorage Implementation | 5 |
-| sessionStorage Implementation | 5 |
-| Cookies Implementation | 5 |
-| Query Parameters Implementation | 5 |
-| Custom Events Implementation | 10 |
-| Shared Redux State | 15 |
-| Testing | 5 |
-| Documentation & Justification | 5 |
-| **Total** | **100** |
-
----
-
-# 🚨 Important Rules
-
-1. The Catalog and Cart must be implemented as **independent MFEs**.
-2. Do not simply place both applications inside one React application and call them MFEs.
-3. Module Federation must be used for MFE integration.
-4. Shared Redux state must demonstrate actual state sharing between MFEs.
-5. Each data-sharing mechanism must have a meaningful use case.
-6. Do not use one mechanism for all requirements.
-7. Clearly explain the trade-offs of every mechanism.
-8. Code should be clean, modular, and maintainable.
-9. Avoid hardcoding calculated values such as cart totals.
-10. Handle loading and error states appropriately.
-
----
-
-# 📝 Submission Checklist
-
-Before submitting your assignment, verify:
-
-- [ ] Host application works.
-- [ ] Catalog MFE works independently.
-- [ ] Cart MFE works independently.
-- [ ] Module Federation is configured.
-- [ ] Products can be added to the cart.
-- [ ] Cart quantity can be changed.
-- [ ] Products can be removed.
-- [ ] Cart total is calculated correctly.
-- [ ] localStorage is implemented.
-- [ ] sessionStorage is implemented.
-- [ ] Cookies are implemented.
-- [ ] Query parameters are implemented.
-- [ ] Custom Events are implemented.
-- [ ] Shared Redux state is implemented.
-- [ ] Redux state is actually shared between MFEs.
-- [ ] Tests are included.
-- [ ] README is complete.
-- [ ] Architecture is documented.
-- [ ] Data-sharing mechanisms are compared.
-- [ ] Architecture decisions are justified.
-- [ ] Screenshots/demo are included.
-- [ ] Repository runs using documented commands.
-
----
-
-# 🎓 Final Goal
-
-The purpose of this assignment is **not simply to build a shopping cart**.
-
-The main objective is to understand how independently developed Micro Frontends can **communicate, share state, and remain as decoupled as possible**.
-
-By the end of the assignment, you should be able to answer:
-
-> **"If I have two independent Micro Frontends, how should they share data, and which mechanism should I choose for a particular use case?"**
-
-You should be able to justify your choice between:
-
-```text
-localStorage
-      ↓
-sessionStorage
-      ↓
-Cookies
-      ↓
-Query Parameters
-      ↓
-Custom Events
-      ↓
-Shared Redux State
-```
-
-based on **persistence, coupling, security, scalability, communication requirements, and application architecture**.
-
----
-
-## 📅 Deadline
-
-Please submit your GitHub repo link by: 25 - August - 2026
-
----
-
-## 💡 Tips
-- Start all remote apps before running the shell.
-- Keep each remote app small and focused.
-- Test what happens when one remote app is stopped.
-- Use clear component names and folder structure.
-- Read the Module Federation and Vite plugin documentation carefully. 
-
----
-
-## 🚀 Good Luck!
-
-Build it, experiment with the different data-sharing approaches, and most importantly — **understand why you chose each approach, not just how to implement it.**
-
----
-
-Helpful links:
-
-- https://vitejs.dev/
-- https://react.dev/
-- https://reactrouter.com/
-- https://github.com/originjs/vite-plugin-federation
-
-## Happy Building! ⚡
+See [LICENSE](./LICENSE).
