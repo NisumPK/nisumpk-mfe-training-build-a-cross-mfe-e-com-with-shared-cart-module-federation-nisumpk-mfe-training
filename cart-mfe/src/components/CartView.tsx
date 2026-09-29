@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   selectCart,
@@ -6,7 +6,6 @@ import {
   decreaseQuantity,
   removeFromCart,
   clearCart,
-  CART_ITEM_ADDED,
   CURRENCY_CHANGED,
   formatPrice,
   getCurrency,
@@ -18,7 +17,6 @@ import {
   loadCartFromLocalStorage,
   setCart,
   type Currency,
-  type Product,
 } from '@mfe-ecommerce/shared';
 
 export function CartView() {
@@ -28,7 +26,6 @@ export function CartView() {
   const sessionId = getCartSessionId();
   const [coupon, setCoupon] = useState<string | null>(() => getCouponFromQuery());
   const [checkoutStep, setCheckoutStep] = useState(() => loadCheckoutStep() ?? 'review');
-  const [eventLog, setEventLog] = useState<string[]>([]);
 
   useEffect(() => {
     const onCurrency = (e: Event) => {
@@ -38,25 +35,6 @@ export function CartView() {
     };
     window.addEventListener(CURRENCY_CHANGED, onCurrency);
     return () => window.removeEventListener(CURRENCY_CHANGED, onCurrency);
-  }, []);
-
-  // Listen for Custom Events from Catalog MFE (demo of loose coupling).
-  // Cart state itself is updated via Shared Redux from Catalog's dispatch(addToCart).
-  // The event listener proves cross-MFE window communication without tight imports.
-  useEffect(() => {
-    const handleItemAdded = (event: Event) => {
-      const custom = event as CustomEvent<Product>;
-      const product = custom.detail;
-      if (!product?.id) return;
-
-      setEventLog((prev) => [
-        `CustomEvent "${CART_ITEM_ADDED}": ${product.name} @ $${product.price}`,
-        ...prev.slice(0, 4),
-      ]);
-    };
-
-    window.addEventListener(CART_ITEM_ADDED, handleItemAdded);
-    return () => window.removeEventListener(CART_ITEM_ADDED, handleItemAdded);
   }, []);
 
   // Sync coupon from URL query params
@@ -130,17 +108,6 @@ export function CartView() {
       {coupon && (
         <aside className="cart__coupon" data-testid="coupon-banner">
           Coupon from query param <code>?coupon={coupon}</code> — {discountRate * 100}% off
-        </aside>
-      )}
-
-      {eventLog.length > 0 && (
-        <aside className="cart__events" data-testid="event-log">
-          <strong>Custom Events received:</strong>
-          <ul>
-            {eventLog.map((entry, i) => (
-              <li key={`${entry}-${i}`}>{entry}</li>
-            ))}
-          </ul>
         </aside>
       )}
 
